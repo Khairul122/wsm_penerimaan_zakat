@@ -1,0 +1,293 @@
+<?php include('template/header.php'); ?>
+
+<body class="with-welcome-text">
+  <div class="container-scroller">
+    <?php include 'template/navbar.php'; ?>
+    <div class="container-fluid page-body-wrapper">
+      <?php include 'template/setting_panel.php'; ?>
+      <?php include 'template/sidebar.php'; ?>
+      <div class="main-panel">
+        <div class="content-wrapper">
+          <div class="row">
+            <div class="col-12">
+
+              <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
+                    <h4 class="mb-2 mb-md-0">
+                      <i class="mdi mdi-clipboard-list me-2"></i>Data Kriteria Penilaian
+                    </h4>
+                    <div>
+                      <a href="index.php?controller=Kriteria&action=tambah" class="btn btn-success btn-sm">
+                        <i class="mdi mdi-plus me-1"></i>Tambah Kriteria
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-body">
+                  <div class="row mb-4">
+                    <div class="col-lg-8 col-md-7">
+                      <form method="GET" action="index.php" class="d-flex flex-column flex-sm-row gap-2">
+                        <input type="hidden" name="controller" value="Kriteria">
+                        <input type="hidden" name="action" value="index">
+                        <div class="input-group flex-grow-1">
+                          <span class="input-group-text">
+                            <i class="mdi mdi-magnify"></i>
+                          </span>
+                          <input type="text" name="search" class="form-control" placeholder="Cari kode, nama kriteria, atau bobot..." value="<?= htmlspecialchars($data['search']) ?>">
+                        </div>
+                        <div class="d-flex gap-2">
+                          <button type="submit" class="btn btn-primary">
+                            <i class="mdi mdi-magnify me-1"></i>Cari
+                          </button>
+                          <?php if (!empty($data['search'])): ?>
+                            <a href="index.php?controller=Kriteria&action=index" class="btn btn-outline-secondary">
+                              <i class="mdi mdi-refresh me-1"></i>Reset
+                            </a>
+                          <?php endif; ?>
+                        </div>
+                      </form>
+                    </div>
+                    <div class="col-lg-4 col-md-5 text-end">
+                      <div class="mt-2 mt-md-0">
+                        <span class="badge bg-info">
+                          <i class="mdi mdi-information me-1"></i>
+                          Menampilkan <?= count($data['kriteria']) ?> dari <?= $data['total_records'] ?> data
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <?php if (!empty($data['search'])): ?>
+                    <div class="alert alert-info d-flex align-items-center mb-3">
+                      <i class="mdi mdi-information me-2"></i>
+                      <span>Hasil pencarian untuk: <strong>"<?= htmlspecialchars($data['search']) ?>"</strong></span>
+                    </div>
+                  <?php endif; ?>
+
+                  <div class="table-responsive">
+                    <table class="table table-hover table-striped">
+                      <thead class="table-dark">
+                        <tr>
+                          <th class="text-center" style="width: 50px;">No</th>
+                          <th style="min-width: 100px;">
+                            <i class="mdi mdi-barcode me-1"></i>Kode
+                          </th>
+                          <th style="min-width: 200px;">
+                            <i class="mdi mdi-format-title me-1"></i>Nama Kriteria
+                          </th>
+                          <th class="text-center" style="min-width: 120px;">
+                            <i class="mdi mdi-weight me-1"></i>Bobot
+                          </th>
+                          <th class="text-center" style="min-width: 100px;">
+                            <i class="mdi mdi-chart-line me-1"></i>Tipe
+                          </th>
+                          <th class="text-center" style="width: 150px;">
+                            <i class="mdi mdi-cog me-1"></i>Aksi
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <?php 
+                        $no = ($data['current_page'] - 1) * 10 + 1;
+                        foreach ($data['kriteria'] as $k): 
+                        ?>
+                          <tr>
+                            <td class="text-center fw-bold"><?= $no++ ?></td>
+                            <td>
+                              <span class="badge bg-secondary px-3 py-2 font-monospace">
+                                <?= htmlspecialchars($k['kode']) ?>
+                              </span>
+                            </td>
+                            <td class="text-center">
+                              <?php if ($k['tipe'] == 'benefit'): ?>
+                                <span class="badge bg-success px-3 py-2">
+                                  <i class="mdi mdi-trending-up me-1"></i>Benefit
+                                </span>
+                              <?php else: ?>
+                                <span class="badge bg-danger px-3 py-2">
+                                  <i class="mdi mdi-trending-down me-1"></i>Cost
+                                </span>
+                              <?php endif; ?>
+                            </td>
+                            <td>
+                              <div class="d-flex flex-column">
+                                <span class="fw-semibold"><?= htmlspecialchars($k['nama_kriteria']) ?></span>
+                                <small class="text-muted d-md-none">
+                                  Kode: <?= htmlspecialchars($k['kode']) ?> | Bobot: <?= $k['bobot'] ?> | <?= ucfirst($k['tipe']) ?>
+                                </small>
+                              </div>
+                            </td>
+                            <td class="text-center">
+                              <div class="d-flex flex-column align-items-center">
+                                <span class="badge bg-primary px-3 py-2 mb-1">
+                                  <?= number_format($k['bobot'], 2) ?>
+                                </span>
+                                <div class="progress" style="width: 80px; height: 8px;">
+                                  <div class="progress-bar bg-primary" role="progressbar" 
+                                       style="width: <?= ($k['bobot'] * 100) ?>%" 
+                                       aria-valuenow="<?= ($k['bobot'] * 100) ?>" 
+                                       aria-valuemin="0" 
+                                       aria-valuemax="100">
+                                  </div>
+                                </div>
+                                <small class="text-muted"><?= ($k['bobot'] * 100) ?>%</small>
+                              </div>
+                            </td>
+                            <td>
+                              <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                  <i class="mdi mdi-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu">
+                                  <li>
+                                    <a class="dropdown-item" href="index.php?controller=Kriteria&action=edit&id=<?= $k['kriteria_id'] ?>">
+                                      <i class="mdi mdi-pencil me-2 text-warning"></i>Edit
+                                    </a>
+                                  </li>
+                                  <li><hr class="dropdown-divider"></li>
+                                  <li>
+                                    <a class="dropdown-item text-danger" href="index.php?controller=Kriteria&action=hapus&id=<?= $k['kriteria_id'] ?>" onclick="return confirm('Yakin ingin menghapus kriteria ini?')">
+                                      <i class="mdi mdi-delete me-2"></i>Hapus
+                                    </a>
+                                  </li>
+                                </ul>
+                              </div>
+                            </td>
+                          </tr>
+                        <?php endforeach; ?>
+                        <?php if (empty($data['kriteria'])): ?>
+                          <tr>
+                            <td colspan="6" class="text-center py-5">
+                              <div class="d-flex flex-column align-items-center">
+                                <i class="mdi mdi-clipboard-off mdi-48px text-muted mb-3"></i>
+                                <h5 class="text-muted">
+                                  <?= !empty($data['search']) ? 'Tidak ada kriteria yang sesuai dengan pencarian' : 'Belum ada data kriteria' ?>
+                                </h5>
+                                <?php if (!empty($data['search'])): ?>
+                                  <p class="text-muted">Coba gunakan kata kunci yang berbeda</p>
+                                  <a href="index.php?controller=Kriteria&action=index" class="btn btn-sm btn-outline-primary">
+                                    <i class="mdi mdi-refresh me-1"></i>Reset Pencarian
+                                  </a>
+                                <?php else: ?>
+                                  <p class="text-muted">Mulai dengan menambahkan kriteria penilaian</p>
+                                  <a href="index.php?controller=Kriteria&action=tambah" class="btn btn-sm btn-primary">
+                                    <i class="mdi mdi-plus me-1"></i>Tambah Kriteria Pertama
+                                  </a>
+                                <?php endif; ?>
+                              </div>
+                            </td>
+                          </tr>
+                        <?php endif; ?>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <?php if ($data['total_pages'] > 1): ?>
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mt-4">
+                      <div class="mb-3 mb-md-0">
+                        <span class="text-muted">
+                          Halaman <?= $data['current_page'] ?> dari <?= $data['total_pages'] ?> 
+                          (<?= $data['total_records'] ?> total kriteria)
+                        </span>
+                      </div>
+                      
+                      <nav aria-label="Page navigation">
+                        <ul class="pagination pagination-sm mb-0">
+                          <?php if ($data['current_page'] > 1): ?>
+                            <li class="page-item">
+                              <a class="page-link" href="index.php?controller=Kriteria&action=index&page=1<?= !empty($data['search']) ? '&search=' . urlencode($data['search']) : '' ?>">
+                                <i class="mdi mdi-chevron-double-left"></i>
+                              </a>
+                            </li>
+                            <li class="page-item">
+                              <a class="page-link" href="index.php?controller=Kriteria&action=index&page=<?= $data['current_page'] - 1 ?><?= !empty($data['search']) ? '&search=' . urlencode($data['search']) : '' ?>">
+                                <i class="mdi mdi-chevron-left"></i>
+                              </a>
+                            </li>
+                          <?php endif; ?>
+
+                          <?php
+                          $start = max(1, $data['current_page'] - 2);
+                          $end = min($data['total_pages'], $data['current_page'] + 2);
+                          
+                          for ($i = $start; $i <= $end; $i++): ?>
+                            <li class="page-item <?= $i == $data['current_page'] ? 'active' : '' ?>">
+                              <a class="page-link" href="index.php?controller=Kriteria&action=index&page=<?= $i ?><?= !empty($data['search']) ? '&search=' . urlencode($data['search']) : '' ?>"><?= $i ?></a>
+                            </li>
+                          <?php endfor; ?>
+
+                          <?php if ($data['current_page'] < $data['total_pages']): ?>
+                            <li class="page-item">
+                              <a class="page-link" href="index.php?controller=Kriteria&action=index&page=<?= $data['current_page'] + 1 ?><?= !empty($data['search']) ? '&search=' . urlencode($data['search']) : '' ?>">
+                                <i class="mdi mdi-chevron-right"></i>
+                              </a>
+                            </li>
+                            <li class="page-item">
+                              <a class="page-link" href="index.php?controller=Kriteria&action=index&page=<?= $data['total_pages'] ?><?= !empty($data['search']) ? '&search=' . urlencode($data['search']) : '' ?>">
+                                <i class="mdi mdi-chevron-double-right"></i>
+                              </a>
+                            </li>
+                          <?php endif; ?>
+                        </ul>
+                      </nav>
+                    </div>
+                  <?php endif; ?>
+
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    @media (max-width: 768px) {
+      .table-responsive {
+        font-size: 0.875rem;
+      }
+      
+      .card-header h4 {
+        font-size: 1.1rem;
+      }
+      
+      .pagination {
+        justify-content: center;
+      }
+      
+      .badge {
+        font-size: 0.75rem;
+      }
+    }
+    
+    .table th {
+      border-top: none;
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+    
+    .table td {
+      vertical-align: middle;
+      font-size: 0.875rem;
+    }
+    
+    .progress {
+      border-radius: 10px;
+    }
+    
+    .progress-bar {
+      border-radius: 10px;
+    }
+    
+    .font-monospace {
+      font-family: 'Courier New', monospace;
+    }
+  </style>
+
+  <?php include 'template/script.php'; ?>
+</body>
+</html>
