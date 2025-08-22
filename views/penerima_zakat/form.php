@@ -29,6 +29,12 @@
                     </div>
 
                     <div class="mb-3">
+                      <label for="kecamatan" class="form-label">Kecamatan</label>
+                      <input type="text" name="kecamatan" id="kecamatan" class="form-control" required
+                             value="<?= isset($data['penerima_zakat']) ? htmlspecialchars($data['penerima_zakat']['kecamatan']) : '' ?>">
+                    </div>
+                    
+                    <div class="mb-3">
                       <label for="umur" class="form-label">Umur</label>
                       <input type="number" name="umur" id="umur" class="form-control" required min="1"
                              value="<?= isset($data['penerima_zakat']) ? $data['penerima_zakat']['umur'] : '' ?>">

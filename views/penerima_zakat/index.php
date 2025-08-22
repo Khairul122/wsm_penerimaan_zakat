@@ -21,9 +21,46 @@
                       <a href="index.php?controller=PenerimaZakat&action=upload" class="btn btn-light btn-sm">
                         <i class="mdi mdi-file-excel me-1"></i>Upload Excel
                       </a>
-                      <a href="index.php?controller=PenerimaZakat&action=tambah" class="btn btn-success btn-sm">
-                        <i class="mdi mdi-plus me-1"></i>Tambah Data
-                      </a>
+                      <!-- Add this button in your header section where other buttons are -->
+                      <div class="d-flex gap-2">
+                          <a href="index.php?controller=PenerimaZakat&action=tambah" class="btn btn-success btn-sm">
+                              <i class="mdi mdi-plus me-1"></i>Tambah Data
+                          </a>
+                          <a href="index.php?controller=PenerimaZakat&action=upload" class="btn btn-info btn-sm">
+                              <i class="mdi mdi-upload me-1"></i>Import Excel
+                          </a>
+                          <?php if ($data['total_records'] > 0): ?>
+                          <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#resetModal">
+                              <i class="mdi mdi-delete-sweep me-1"></i>Reset Semua
+                          </button>
+                          <?php endif; ?>
+                      </div>
+                      
+                      <!-- Add this modal at the end of your view file -->
+                      <div class="modal fade" id="resetModal" tabindex="-1">
+                          <div class="modal-dialog">
+                              <div class="modal-content">
+                                  <div class="modal-header">
+                                      <h5 class="modal-title">Konfirmasi Reset Semua Data</h5>
+                                      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                  </div>
+                                  <div class="modal-body">
+                                      <div class="alert alert-warning">
+                                          <i class="mdi mdi-alert-triangle me-2"></i>
+                                          <strong>Peringatan!</strong> Tindakan ini akan menghapus semua data penerima zakat (<?= $data['total_records'] ?> data) dan tidak dapat dibatalkan.
+                                      </div>
+                                      <p>Apakah Anda yakin ingin melanjutkan?</p>
+                                  </div>
+                                  <div class="modal-footer">
+                                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                      <form method="POST" action="index.php?controller=PenerimaZakat&action=resetAll" style="display: inline;">
+                                          <input type="hidden" name="confirm_reset" value="1">
+                                          <button type="submit" class="btn btn-danger">Ya, Hapus Semua</button>
+                                      </form>
+                                  </div>
+                              </div>
+                          </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -75,6 +112,7 @@
                         <tr>
                           <th class="text-center" style="width: 50px;">No</th>
                           <th style="min-width: 150px;">Nama</th>
+                          <th style="min-width: 120px;">Kecamatan</th>
                           <th class="text-center" style="width: 80px;">Umur</th>
                           <th style="min-width: 120px;">Tanggungan</th>
                           <th style="min-width: 180px;">Pendapatan</th>
@@ -102,6 +140,9 @@
                                   <?= htmlspecialchars($p['status_kepemilikan_rumah']) ?> | <?= htmlspecialchars($p['kondisi_rumah']) ?>
                                 </small>
                               </div>
+                            </td>
+                            <td>
+                              <small><?= htmlspecialchars($p['kecamatan']) ?></small>
                             </td>
                             <td class="text-center">
                               <span class="badge bg-secondary"><?= $p['umur'] ?> th</span>
@@ -167,7 +208,7 @@
                         <?php endforeach; ?>
                         <?php if (empty($data['penerima_zakat'])): ?>
                           <tr>
-                            <td colspan="13" class="text-center py-5">
+                            <td colspan="14" class="text-center py-5">
                               <div class="d-flex flex-column align-items-center">
                                 <i class="mdi mdi-database-off mdi-48px text-muted mb-3"></i>
                                 <h5 class="text-muted">
