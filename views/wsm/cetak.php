@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laporan Hasil WSM - Sistem Pendukung Keputusan Penerima Zakat</title>
+    <title>Laporan Hasil WSM Min-Max Normalization - Sistem Pendukung Keputusan Penerima Zakat</title>
     <style>
         @media print {
             .no-print { display: none; }
@@ -41,6 +41,19 @@
         .header p {
             margin: 5px 0;
             font-size: 12px;
+        }
+        
+        .method-info {
+            background: #e8f4fd;
+            border: 1px solid #b8daff;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        
+        .method-info h4 {
+            margin: 0 0 10px 0;
+            color: #004085;
         }
         
         .info-box {
@@ -124,6 +137,11 @@
         .status-kurang-layak { background-color: #f8d7da; color: #721c24; }
         .status-tidak-layak { background-color: #f5c6cb; color: #721c24; }
         
+        .normalized-score {
+            font-weight: bold;
+            color: #007bff;
+        }
+        
         .footer {
             margin-top: 40px;
             display: grid;
@@ -166,9 +184,24 @@
 
     <div class="header">
         <h1>Laporan Hasil Perhitungan</h1>
-        <h2>Weighted Sum Model (WSM)</h2>
+        <h2>Weighted Sum Model (WSM) dengan Min-Max Normalization</h2>
         <p>Sistem Pendukung Keputusan Untuk Menentukan Prioritas Penerima Program Sosial Berbasis Zakat</p>
         <p>Baitumal Lhokseumawe</p>
+    </div>
+
+    <div class="method-info">
+        <h4>📊 Min-Max Normalization Method</h4>
+        <p><strong>Normalisasi Min-Max</strong> mengubah semua nilai kriteria ke dalam rentang 0-1 untuk memastikan perbandingan yang adil antar kriteria dengan skala berbeda.</p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 10px;">
+            <div>
+                <strong>Benefit Criteria:</strong> (x - min) / (max - min)<br>
+                <small>Semakin tinggi semakin baik (Pendapatan, Kesehatan, dll)</small>
+            </div>
+            <div>
+                <strong>Cost Criteria:</strong> (max - x) / (max - min)<br>
+                <small>Semakin rendah semakin baik (Tanggungan, Usia, dll)</small>
+            </div>
+        </div>
     </div>
 
     <div class="info-box">
@@ -183,6 +216,10 @@
         <div class="info-row">
             <strong>Total Data:</strong>
             <span><?= $data['statistik']['total_penerima'] ?> Penerima Zakat</span>
+        </div>
+        <div class="info-row">
+            <strong>Metode:</strong>
+            <span>WSM dengan Min-Max Normalization (Rentang Score: 0-1)</span>
         </div>
     </div>
 
@@ -210,7 +247,22 @@
         </div>
     </div>
 
-    <h3>🏆 Daftar Peringkat Penerima Zakat</h3>
+    <div class="info-box">
+        <div class="info-row">
+            <strong>Score Tertinggi (Normalized):</strong>
+            <span class="normalized-score"><?= number_format($data['statistik']['score_tertinggi'], 6) ?></span>
+        </div>
+        <div class="info-row">
+            <strong>Rata-rata Score (Normalized):</strong>
+            <span class="normalized-score"><?= number_format($data['statistik']['rata_rata_score'], 6) ?></span>
+        </div>
+        <div class="info-row">
+            <strong>Score Terendah (Normalized):</strong>
+            <span class="normalized-score"><?= number_format($data['statistik']['score_terendah'], 6) ?></span>
+        </div>
+    </div>
+
+    <h3>🏆 Daftar Peringkat Penerima Zakat (Min-Max Normalized)</h3>
     <table>
         <thead>
             <tr>
@@ -219,7 +271,7 @@
                 <th style="width: 60px;">Umur</th>
                 <th style="width: 100px;">Tanggungan</th>
                 <th style="width: 150px;">Pendapatan</th>
-                <th style="width: 100px;">Score WSM</th>
+                <th style="width: 120px;">Score WSM (Normalized)</th>
                 <th style="width: 120px;">Status Kelayakan</th>
                 <th>No. KK</th>
             </tr>
@@ -238,7 +290,7 @@
                     <td class="text-center"><?= $h['umur'] ?></td>
                     <td><?= htmlspecialchars($h['tanggungan']) ?></td>
                     <td><?= htmlspecialchars($h['pendapatan']) ?></td>
-                    <td class="text-center"><?= number_format($h['total_score'], 4) ?></td>
+                    <td class="text-center normalized-score"><?= number_format($h['total_score'], 6) ?></td>
                     <td class="text-center status-<?= strtolower(str_replace(' ', '-', $h['status_kelayakan'])) ?>">
                         <?= $h['status_kelayakan'] ?>
                     </td>
@@ -249,10 +301,22 @@
     </table>
 
     <div class="info-box">
-        <h4>📋 Keterangan Metode WSM:</h4>
-        <p><strong>Weighted Sum Model (WSM)</strong> adalah metode pengambilan keputusan multi-kriteria yang menghitung total skor berdasarkan bobot dan nilai setiap kriteria.</p>
-        <p><strong>Formula:</strong> Score = Σ(Bobot × Nilai) untuk setiap kriteria</p>
+        <h4>📋 Keterangan Metode WSM dengan Min-Max Normalization:</h4>
+        <p><strong>Weighted Sum Model (WSM)</strong> adalah metode pengambilan keputusan multi-kriteria yang menghitung total skor berdasarkan bobot dan nilai setiap kriteria yang telah dinormalisasi.</p>
+        <p><strong>Min-Max Normalization Formula:</strong></p>
+        <ul style="margin: 10px 0; padding-left: 20px;">
+            <li><strong>Benefit:</strong> Normalized = (x - min) / (max - min)</li>
+            <li><strong>Cost:</strong> Normalized = (max - x) / (max - min)</li>
+        </ul>
+        <p><strong>Final Score:</strong> Score = Σ(Bobot × Nilai Normalized) untuk setiap kriteria</p>
         <p><strong>Kriteria Penilaian:</strong> Pendapatan (31%), Tanggungan (20%), Kesehatan (15%), Kondisi Rumah (11%), Pekerjaan (8%), Status Rumah (6%), Usia (4%), Pendidikan (3%), Kendaraan (1%)</p>
+        <p><strong>Keunggulan Min-Max Normalization:</strong></p>
+        <ul style="margin: 10px 0; padding-left: 20px;">
+            <li>Semua kriteria memiliki rentang nilai yang sama (0-1)</li>
+            <li>Menghilangkan bias karena perbedaan skala kriteria</li>
+            <li>Mempertahankan proporsi relatif antar nilai</li>
+            <li>Hasil lebih stabil dan dapat dibandingkan</li>
+        </ul>
         <p><strong>Kategori Status:</strong></p>
         <ul style="margin: 10px 0; padding-left: 20px;">
             <li><strong>Sangat Layak:</strong> Peringkat 1-10 (Prioritas Utama)</li>

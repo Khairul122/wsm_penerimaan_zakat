@@ -25,15 +25,18 @@
                   <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
                     <div>
                       <h4 class="mb-1">
-                        <i class="mdi mdi-calculator-variant me-2"></i>Weighted Sum Model (WSM)
+                        <i class="mdi mdi-calculator-variant me-2"></i>Weighted Sum Model (WSM) - Min-Max Normalization
                       </h4>
                       <p class="mb-0 opacity-75">Sistem Pendukung Keputusan Prioritas Penerima Zakat</p>
                     </div>
                     <div class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0">
-                      <a href="index.php?controller=WSM&action=hitung" class="btn btn-warning btn-sm" onclick="return confirm('Apakah Anda yakin ingin menghitung ulang WSM? Data sebelumnya akan dihapus.')">
+                      <a href="index.php?controller=WSM&action=hitung" class="btn btn-warning btn-sm" onclick="return confirm('Apakah Anda yakin ingin menghitung ulang WSM dengan Min-Max Normalization? Data sebelumnya akan dihapus.')">
                         <i class="mdi mdi-refresh me-1"></i>Hitung WSM
                       </a>
                       <?php if ($data['statistik']['total_penerima'] > 0): ?>
+                        <a href="index.php?controller=WSM&action=normalization" class="btn btn-info btn-sm">
+                          <i class="mdi mdi-chart-line me-1"></i>Detail Normalisasi
+                        </a>
                         <a href="index.php?controller=WSM&action=reset" class="btn btn-danger btn-sm" onclick="return confirm('⚠️ PERINGATAN ⚠️\n\nApakah Anda yakin ingin mereset SEMUA data WSM?\n\n✓ Semua hasil perhitungan akan dihapus\n✓ Semua penilaian akan dihapus\n✓ Ranking akan direset\n\nData penerima zakat dan kriteria TIDAK akan terhapus.\n\nKlik OK untuk melanjutkan reset.')">
                           <i class="mdi mdi-delete-sweep me-1"></i>Reset Semua
                         </a>
@@ -47,6 +50,11 @@
 
                 <div class="card-body">
                   <?php if ($data['statistik']['total_penerima'] > 0): ?>
+                    <div class="alert alert-info mb-4">
+                      <i class="mdi mdi-information me-2"></i>
+                      <strong>Min-Max Normalization:</strong> Sistem menggunakan teknik normalisasi Min-Max untuk mengubah semua nilai kriteria ke rentang 0-1, sehingga kriteria dengan skala berbeda dapat dibandingkan secara adil.
+                    </div>
+
                     <div class="row mb-4">
                       <div class="col-lg-2 col-md-4 col-6">
                         <div class="card bg-primary text-white h-100">
@@ -212,9 +220,9 @@
                               </td>
                               <td class="text-center">
                                 <div class="d-flex flex-column align-items-center">
-                                  <span class="fw-bold text-primary"><?= number_format($h['total_score'], 4) ?></span>
+                                  <span class="fw-bold text-primary"><?= number_format($h['total_score'], 6) ?></span>
                                   <div class="progress mt-1" style="width: 80px; height: 6px;">
-                                    <div class="progress-bar bg-primary" style="width: <?= min(100, ($h['total_score'] / 5) * 100) ?>%"></div>
+                                    <div class="progress-bar bg-primary" style="width: <?= min(100, ($h['total_score'] / 1) * 100) ?>%"></div>
                                   </div>
                                 </div>
                               </td>
@@ -307,7 +315,7 @@
                     <div class="text-center py-5">
                       <i class="mdi mdi-calculator-variant mdi-48px text-muted mb-3"></i>
                       <h5 class="text-muted">Belum Ada Hasil Perhitungan WSM</h5>
-                      <p class="text-muted">Klik tombol "Hitung WSM" untuk memulai perhitungan prioritas penerima zakat.</p>
+                      <p class="text-muted">Klik tombol "Hitung WSM" untuk memulai perhitungan dengan Min-Max Normalization prioritas penerima zakat.</p>
                       <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center">
                         <a href="index.php?controller=WSM&action=hitung" class="btn btn-primary">
                           <i class="mdi mdi-calculator-variant me-1"></i>Mulai Hitung WSM

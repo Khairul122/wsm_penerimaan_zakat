@@ -66,7 +66,7 @@ class WSMModel {
 
     public function getDetailById($id) {
         $query = "SELECT hw.*, pz.*, 
-                         p.kriteria_id, p.nilai_kategorial, p.nilai_numerik,
+                         p.kriteria_id, p.nilai_kategorial, p.nilai_numerik, p.nilai_normalized,
                          k.kode, k.nama_kriteria, k.bobot, k.tipe
                   FROM hasil_wsm hw
                   JOIN penerima_zakat pz ON hw.penerima_id = pz.id
@@ -81,12 +81,86 @@ class WSMModel {
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+    public function getMinMaxInfo($kriteria_id) {
+        $query = "SELECT 
+                    MIN(p.nilai_numerik) as min_value,
+                    MAX(p.nilai_numerik) as max_value,
+                    (MAX(p.nilai_numerik) - MIN(p.nilai_numerik)) as range_value,
+                    COUNT(p.id) as total_data,
+                    AVG(p.nilai_numerik) as avg_value
+                  FROM penilaian p 
+                  WHERE p.kriteria_id = ?";
+        
+        $stmt = $this->db->prepare($query);
+        $stmt->bind_param('i', $kriteria_id);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
+    }
+
+    public function getWSMCalculationSteps($penerima_id) {
+        $query = "SELECT 
+                    k.kode, k.nama_kriteria, k.tipe, k.bobot,
+                    p.nilai_kategorial, p.nilai_numerik, p.nilai_normalized,
+                    (p.nilai_normalized * k.bobot) as weighted_score
+                  FROM penilaian p
+                  JOIN kriteria k ON p.kriteria_id = k.kriteria_id
+                  WHERE p.penerima_id = ?
+                  ORDER BY k.kode";
+        
+        $stmt = $this->db->prepare($query);
+        $stmt->bind_param('i', $penerima_id);
+        $stmt->execute();
+        $results = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        
+        $steps = [];
+        $total_weighted = 0;
+        
+        foreach ($results as $row) {
+            $minMaxInfo = $this->getMinMaxInfo($this->getKriteriaIdByKode($row['kode']));
+            
+            $normalization_formula = '';
+            $wsm_calculation = '';
+            
+            if ($row['tipe'] == 'benefit') {
+                $normalization_formula = "({$row['nilai_numerik']} - {$minMaxInfo['min_value']}) ÷ ({$minMaxInfo['max_value']} - {$minMaxInfo['min_value']}) = " . number_format($row['nilai_normalized'], 6);
+            } else {
+                $normalization_formula = "({$minMaxInfo['max_value']} - {$row['nilai_numerik']}) ÷ ({$minMaxInfo['max_value']} - {$minMaxInfo['min_value']}) = " . number_format($row['nilai_normalized'], 6);
+            }
+            
+            $wsm_calculation = number_format($row['nilai_normalized'], 6) . " × " . $row['bobot'] . " = " . number_format($row['weighted_score'], 6);
+            
+            $steps[] = [
+                'kriteria' => $row,
+                'min_max_info' => $minMaxInfo,
+                'normalization_formula' => $normalization_formula,
+                'wsm_calculation' => $wsm_calculation
+            ];
+            
+            $total_weighted += $row['weighted_score'];
+        }
+        
+        return [
+            'steps' => $steps,
+            'total_weighted_score' => $total_weighted
+        ];
+    }
+
+    private function getKriteriaIdByKode($kode) {
+        $query = "SELECT kriteria_id FROM kriteria WHERE kode = ?";
+        $stmt = $this->db->prepare($query);
+        $stmt->bind_param('s', $kode);
+        $stmt->execute();
+        $result = $stmt->get_result()->fetch_assoc();
+        return $result ? $result['kriteria_id'] : null;
+    }
+
     public function hitungWSM() {
         $this->db->begin_transaction();
         
         try {
             $this->clearPreviousResults();
             $this->generatePenilaian();
+            $this->normalizeValues();
             $this->calculateWSMScores();
             $this->assignRanking();
             $this->assignStatusKelayakan();
@@ -155,6 +229,53 @@ class WSMModel {
         return '76-85';
     }
 
+    private function normalizeValues() {
+        $kriteriaQuery = "SELECT kriteria_id, tipe FROM kriteria";
+        $kriteriaResult = $this->db->query($kriteriaQuery);
+        
+        while ($kriteria = $kriteriaResult->fetch_assoc()) {
+            $kriteria_id = $kriteria['kriteria_id'];
+            $tipe = $kriteria['tipe'];
+            
+            $minMaxQuery = "SELECT MIN(nilai_numerik) as min_val, MAX(nilai_numerik) as max_val 
+                           FROM penilaian WHERE kriteria_id = ?";
+            
+            $stmt = $this->db->prepare($minMaxQuery);
+            $stmt->bind_param('i', $kriteria_id);
+            $stmt->execute();
+            $minMaxResult = $stmt->get_result()->fetch_assoc();
+            
+            $min_val = $minMaxResult['min_val'];
+            $max_val = $minMaxResult['max_val'];
+            
+            if ($max_val == $min_val) {
+                $updateQuery = "UPDATE penilaian SET nilai_normalized = 1 WHERE kriteria_id = ?";
+                $updateStmt = $this->db->prepare($updateQuery);
+                $updateStmt->bind_param('i', $kriteria_id);
+                $updateStmt->execute();
+                continue;
+            }
+            
+            if ($tipe == 'benefit') {
+                $normalizeQuery = "UPDATE penilaian 
+                                  SET nilai_normalized = (nilai_numerik - ?) / (? - ?)
+                                  WHERE kriteria_id = ?";
+                
+                $normalizeStmt = $this->db->prepare($normalizeQuery);
+                $normalizeStmt->bind_param('dddi', $min_val, $max_val, $min_val, $kriteria_id);
+                $normalizeStmt->execute();
+            } else {
+                $normalizeQuery = "UPDATE penilaian 
+                                  SET nilai_normalized = (? - nilai_numerik) / (? - ?)
+                                  WHERE kriteria_id = ?";
+                
+                $normalizeStmt = $this->db->prepare($normalizeQuery);
+                $normalizeStmt->bind_param('dddi', $max_val, $max_val, $min_val, $kriteria_id);
+                $normalizeStmt->execute();
+            }
+        }
+    }
+
     private function calculateWSMScores() {
         $query = "SELECT DISTINCT p.penerima_id 
                   FROM penilaian p";
@@ -175,7 +296,7 @@ class WSMModel {
     }
 
     private function calculateIndividualScore($penerima_id) {
-        $query = "SELECT p.nilai_numerik, k.bobot, k.tipe
+        $query = "SELECT p.nilai_normalized, k.bobot
                   FROM penilaian p
                   JOIN kriteria k ON p.kriteria_id = k.kriteria_id
                   WHERE p.penerima_id = ?";
@@ -187,10 +308,10 @@ class WSMModel {
         
         $totalScore = 0;
         while ($row = $result->fetch_assoc()) {
-            $nilai = $row['nilai_numerik'];
+            $nilai_normalized = $row['nilai_normalized'];
             $bobot = $row['bobot'];
             
-            $totalScore += ($nilai * $bobot);
+            $totalScore += ($nilai_normalized * $bobot);
         }
         
         return $totalScore;

@@ -47,7 +47,7 @@ class WSMController {
         if ($success) {
             $_SESSION['alert'] = [
                 'type' => 'success',
-                'message' => 'Perhitungan WSM berhasil dilakukan. Data ranking telah diperbarui.'
+                'message' => 'Perhitungan WSM (Weighted Sum Model) dengan Min-Max Normalization berhasil dilakukan. Data ranking telah diperbarui dengan rumus lengkap.'
             ];
         } else {
             $_SESSION['alert'] = [
@@ -78,7 +78,13 @@ class WSMController {
             exit;
         }
 
-        $data['detail'] = $detail;
+        $calculationSteps = $this->model->getWSMCalculationSteps($id);
+
+        $data = [
+            'detail' => $detail,
+            'calculation_steps' => $calculationSteps
+        ];
+
         require_once VIEW_PATH . 'wsm/detail.php';
     }
 
